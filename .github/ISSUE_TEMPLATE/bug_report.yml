@@ -1,0 +1,69 @@
+name: Bug report
+description: Report a bug in this fork of the Input System
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is an unofficial community fork, not Unity's own repository. Please search the existing issues before filing a new one.
+  - type: input
+    id: unity-version
+    attributes:
+      label: Unity version
+      placeholder: 6000.3.31f1
+    validations:
+      required: true
+  - type: input
+    id: fork-version
+    attributes:
+      label: Fork version or commit
+      description: The branch, tag or commit hash you installed. The exact hash is in Packages/packages-lock.json, under com.unity.inputsystem.
+      placeholder: main, d0315762
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      description: Where the bug happens, such as the Editor on Windows 11 or an Android build.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Input device
+      description: Such as keyboard, touchscreen or controller model, and how it is connected. Leave empty if it doesn't matter.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: A link to a small project that shows the bug helps a lot.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect, and what happened instead?
+      description: Include any errors from the Console.
+    validations:
+      required: true
+  - type: dropdown
+    id: upstream
+    attributes:
+      label: Does it also happen with Unity's version of the package?
+      options:
+        - "Yes"
+        - "No"
+        - I haven't checked
+    validations:
+      required: true
+  - type: input
+    id: unity-issue
+    attributes:
+      label: Unity issue ID
+      description: If Unity already has an issue for this bug, add its ID or link.
+      placeholder: UUM-000000
