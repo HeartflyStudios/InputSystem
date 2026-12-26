@@ -1,13 +1,53 @@
-# Unity Input System (Package)
+# Input System for Unity (community fork)
 
 > [!IMPORTANT]
-> Starting with Unity 6.7, Input System development has moved to an internal Unity repository. This repository is now in maintenance mode: only fixes for critical bugs and issues that cause high user pain are backported here. See [CONTRIBUTIONS.md](CONTRIBUTIONS.md) for how to report bugs and share feedback.
+> This is an unofficial, community-maintained fork of [Unity's Input System package](https://github.com/Unity-Technologies/InputSystem). It is not affiliated with or supported by Unity Technologies.
+
+Starting with Unity 6.7, Unity develops the Input System in an internal repository. The public repository is in maintenance mode, receives only critical fixes, and no longer accepts outside pull requests. This fork is a place to fix bugs for developers staying on earlier versions, mainly Unity 6.3 LTS.
+
+## What's different from Unity's version
+
+Based on Input System **1.20.3**. There are no changes to the package itself yet, only to the development project, which now uses Unity 6.3 LTS.
+
+<!-- List fixes here as they land, with Unity's issue ID so people can find them by searching:
+| Issue | Fix | Since |
+|---|---|---|
+| [UUM-000000](https://issuetracker.unity3d.com/...) | What was broken and what happens now | 1.20.3-hfs.1 |
+-->
+
+## Installing this fork
+
+In Unity, open **Window > Package Manager**, select **+ > Install package from git URL**, and enter:
+
+```
+https://github.com/HeartflyStudios/InputSystem.git?path=/Packages/com.unity.inputsystem#main
+```
+
+You need [Git](https://git-scm.com/) installed. This replaces Unity's version of the package in your project. To go back, install `com.unity.inputsystem` by name from the Package Manager.
+
+`main` can change over time. To stay on an exact version, replace `main` in the URL with a commit hash.
+
+The package's minimum version is Unity 6000.0. This fork is developed and tested on Unity 6.3 LTS, and hasn't been tested on Unity 6.7 or later.
+
+## Branches
+
+| Branch | Purpose |
+|---|---|
+| `main` | Tested changes. Install from here. |
+| `dev` | Work in progress. |
+| `develop` | Unmodified copy of Unity's `develop` branch. |
+
+---
+
+The rest of this README comes from Unity's original, with details updated for this fork.
+
+## About the Input System
 
 The Unity Input System package is an extension package to the [Unity Platform](https://unity.com/products/unity-platform) which provides a system to configure game actions and access input devices to interact with Unity content. It is intended to be a more powerful, flexible, and configurable replacement to [Unity Input API](https://docs.unity3d.com/ScriptReference/Input.html) (the `UnityEngine.Input` class).
 
 ## Prerequisites
 
-The current version of the Input System requires Unity 2019 LTS, Unity 2020 LTS, Unity 2021 or Unity Beta (may be subject to instabilities) and included tooling to compile and run. The recommended way of installing Unity is via [Unity Hub](https://unity3d.com/get-unity/download).
+The package requires Unity 6000.0 or newer. To work on this repository, use the editor version in [ProjectVersion.txt](ProjectSettings/ProjectVersion.txt). The recommended way of installing Unity is via [Unity Hub](https://unity3d.com/get-unity/download).
 
 ## Getting Started
 
@@ -30,31 +70,25 @@ Tutorials on how to use the Input System are available as part of:
     - [UI vs Game Input](Assets/Samples/UIvsGameInput) - Illustrates how to handle input and resolve ambiguities that arise when overlaying UI elements in the game-view.
     - [Visualizers](Assets/Samples/Visualizers) - Provides various input data visualizations for common devices.
 
-## How to use a released versions of the package within a Unity project
-
-All released versions of the Input System package are available via the Unity Package Manager, see [`Input System Manual - Installation`](https://docs.unity3d.com/Packages/com.unity.inputsystem@latest/index.html?subfolder=/manual/Installation.html) for instructions how to fetch the package and compatible versions of samples and install them into your Unity project.
-
-## How to use the latest changes of the package in a Unity project
-
-To test out the latest (unreleased) changes:
-
-1. Clone [develop](https://github.com/Unity-Technologies/InputSystem/tree/develop). The intention is to always keep the `develop` branch in a releasable state, but it reflects current development and may contain bugs or unexpected behavior that was not present in the latest released version.
-2. Add the local package to your project by following the steps described in [Unity Manual - Installing a package from a local folder](https://docs.unity3d.com/Manual/upm-ui-local.html) and select `Packages/com.unity.inputsystem/package.json`.
-
 ## Recommended way of developing the Input System
 
-1. Clone [develop](https://github.com/Unity-Technologies/InputSystem/tree/develop) or the desired branch or release tag.
+1. Clone this repository and switch to the `dev` branch.
 2. Open the root folder of the repository in the Unity Editor. This way you have access to tests and samples that are excluded when importing only the package into another Unity project.
 
 During development, run Input System automated tests by selecting `Window > General > Test Runner` to access the Test Runner and select `Run All` for `PlayMode` or `EditMode` tests.
 
 ## Contribution & Feedback
-This project is developed by Unity Technologies and no longer accepts external pull requests. See [CONTRIBUTIONS.md](https://github.com/Unity-Technologies/InputSystem/blob/develop/CONTRIBUTIONS.md) for details.
 
-If you have any feedback or questions about Unity's Input System, you are invited to join us on [Unity Discussions](https://discussions.unity.com/tag/input-system/159343).
+Pull requests to this fork are welcome. Branch from `dev`, and when you open the pull request, check that the base repository is `HeartflyStudios/InputSystem` and not Unity's, because GitHub may suggest Unity's by default.
 
-To report a bug, use the Unity Bug Reporter as described in [Reporting bugs](https://unity3d.com/unity/qa/bug-reporting).
+[CONTRIBUTIONS.md](CONTRIBUTIONS.md) is Unity's policy for their repository and doesn't apply to pull requests here.
+
+Report bugs in this fork on its [Issues page](https://github.com/HeartflyStudios/InputSystem/issues), with your Unity version and steps to reproduce the problem.
+
+Please don't report problems caused by this fork to Unity. If a bug also happens in Unity's version of the package, report it to them through the [Unity Bug Reporter](https://unity3d.com/unity/qa/bug-reporting). For general questions, use [Unity Discussions](https://discussions.unity.com/tag/input-system/159343).
 
 ## License
+
+Input System © Unity Technologies.
 
 This package is distributed under the [Unity Companion License for Unity-dependent projects](LICENSE.md) license with addition of [third party licenses](Third%20Party%20Notices.md) which applies to the [Assets/Samples/RebindingUI](Assets/Samples/RebindingUI) example project specifically.
