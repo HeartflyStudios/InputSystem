@@ -1368,7 +1368,11 @@ namespace UnityEngine.InputSystem
         // For sanity purposes, GlobalState is private with properties accessing specific fields
         internal static int allActivePlayersCount => s_GlobalState.allActivePlayersCount;
         internal static PlayerInput[] allActivePlayers => s_GlobalState.allActivePlayers;
-        internal static bool destroyIfDeviceSetupUnsuccessful { get; set; }
+        internal static bool destroyIfDeviceSetupUnsuccessful
+        {
+            get => s_GlobalState.destroyIfDeviceSetupUnsuccessful;
+            set => s_GlobalState.destroyIfDeviceSetupUnsuccessful = value;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void InitializeGlobalPlayerState()

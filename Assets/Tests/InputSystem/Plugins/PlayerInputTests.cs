@@ -1824,6 +1824,40 @@ internal class PlayerInputTests : CoreTestsFixture
     // is refused.
     [Test]
     [Category("PlayerInput")]
+    public void PlayerInput_JoiningPlayer_ReturnsNullAndDestroysPlayer_IfDeviceSetupFails()
+    {
+        var playerPrefab = new GameObject();
+        playerPrefab.SetActive(false);
+        playerPrefab.AddComponent<PlayerInput>();
+        playerPrefab.GetComponent<PlayerInput>().actions = InputActionAsset.FromJson(kActions);
+
+        var manager = new GameObject().AddComponent<PlayerInputManager>();
+        manager.joinBehavior = PlayerJoinBehavior.JoinPlayersManually;
+        manager.playerPrefab = playerPrefab;
+
+        var joystick = InputSystem.AddDevice<Joystick>();
+
+        // Control scheme requires a device that isn't there.
+        Assert.That(manager.JoinPlayer(controlScheme: "Gamepad", pairWithDevice: null), Is.Null);
+        Assert.That(PlayerInput.all, Is.Empty);
+        Assert.That(InputUser.all, Is.Empty);
+
+        // Device isn't supported by any of the control schemes.
+        Assert.That(manager.JoinPlayer(pairWithDevice: joystick), Is.Null);
+        Assert.That(PlayerInput.all, Is.Empty);
+        Assert.That(InputUser.all, Is.Empty);
+
+        // A failed join must not get in the way of a later one.
+        var gamepad = InputSystem.AddDevice<Gamepad>();
+        var player = manager.JoinPlayer(pairWithDevice: gamepad);
+
+        Assert.That(player, Is.Not.Null);
+        Assert.That(player.playerIndex, Is.EqualTo(0));
+        Assert.That(player.devices, Is.EquivalentTo(new[] { gamepad }));
+    }
+
+    [Test]
+    [Category("PlayerInput")]
     public void PlayerInput_JoiningPlayerThroughButtonPress_WillFailIfDeviceIsNotUsableWithPlayerActions()
     {
         var playerPrefab = new GameObject();
