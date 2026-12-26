@@ -1536,8 +1536,10 @@ namespace UnityEngine.InputSystem.Users
                         // Notify.
                         Notify(userIndex, InputUserChange.DeviceRegained, device);
 
-                        // Add back as normally paired device.
-                        AddDeviceToUser(userIndex, device);
+                        // Add back as normally paired device. Someone else listening for device changes
+                        // may have paired it already.
+                        if (!s_GlobalState.allUsers[userIndex].pairedDevices.ContainsReference(device))
+                            AddDeviceToUser(userIndex, device);
                     }
                     break;
                 }

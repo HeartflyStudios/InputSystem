@@ -550,6 +550,35 @@ internal class UserTests : CoreTestsFixture
         Assert.That(user.lostDevices, Is.Empty);
     }
 
+    // Scripts that pair new devices themselves may get to do so before InputUser has seen that the device is back.
+    [Test]
+    [Category("Users")]
+    public void Users_RegainingLostDevice_DoesNotPairItAgain_IfAlreadyPairedInDeviceChangeCallback()
+    {
+        var user = InputUser.CreateUserWithoutPairedDevices();
+
+        InputSystem.onDeviceChange += (device, change) =>
+        {
+            if (change == InputDeviceChange.Added)
+                InputUser.PerformPairingWithDevice(device, user);
+        };
+
+        var gamepad = InputSystem.AddDevice<Gamepad>();
+        InputSystem.RemoveDevice(gamepad);
+
+        var regained = 0;
+        InputUser.onChange += (u, change, device) =>
+        {
+            if (change == InputUserChange.DeviceRegained)
+                ++regained;
+        };
+        InputSystem.AddDevice(gamepad);
+
+        Assert.That(user.pairedDevices, Is.EqualTo(new[] { gamepad }));
+        Assert.That(user.lostDevices, Is.Empty);
+        Assert.That(regained, Is.EqualTo(1));
+    }
+
     [Test]
     [Category("Users")]
     public void Users_CanUnpairDevicesAndRemoveUser()
