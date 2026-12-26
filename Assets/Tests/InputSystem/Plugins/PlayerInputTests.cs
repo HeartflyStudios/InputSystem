@@ -1856,6 +1856,79 @@ internal class PlayerInputTests : CoreTestsFixture
         Assert.That(player.devices, Is.EquivalentTo(new[] { gamepad }));
     }
 
+    private static GameObject CreatePlayerPrefabWithOverlappingKeyboardSchemes(bool keyboardMouseFirst)
+    {
+        const string kKeyboardMouse = @"
+            {
+                ""name"" : ""KeyboardMouse"",
+                ""bindingGroup"" : ""KeyboardMouse"",
+                ""devices"" : [ { ""devicePath"" : ""<Keyboard>"" }, { ""devicePath"" : ""<Mouse>"" } ]
+            }";
+        const string kKeyboardOnly = @"
+            {
+                ""name"" : ""KeyboardOnly"",
+                ""bindingGroup"" : ""KeyboardOnly"",
+                ""devices"" : [ { ""devicePath"" : ""<Keyboard>"" } ]
+            }";
+
+        var prefab = new GameObject();
+        prefab.SetActive(false);
+        prefab.AddComponent<PlayerInput>().actions = InputActionAsset.FromJson(@"
+            {
+                ""maps"" : [
+                    {
+                        ""name"" : ""gameplay"",
+                        ""actions"" : [ { ""name"" : ""Fire"", ""type"" : ""button"" } ],
+                        ""bindings"" : [ { ""path"" : ""<Keyboard>/space"", ""action"" : ""Fire"", ""groups"" : ""KeyboardMouse;KeyboardOnly"" } ]
+                    }
+                ],
+                ""controlSchemes"" : [ " + (keyboardMouseFirst ? kKeyboardMouse + "," + kKeyboardOnly : kKeyboardOnly + "," + kKeyboardMouse) + @" ]
+            }");
+        return prefab;
+    }
+
+    [Test]
+    [Category("PlayerInput")]
+    [TestCase(true, false, false, "KeyboardOnly")] // First scheme needs a mouse but there isn't one.
+    [TestCase(true, true, true, "KeyboardOnly")] // First scheme needs a mouse but it belongs to someone else.
+    [TestCase(true, true, false, "KeyboardMouse")]
+    [TestCase(false, true, false, "KeyboardOnly")] // Order of schemes still decides if several of them work.
+    public void PlayerInput_JoiningPlayerThroughButtonPress_FallsBackToControlSchemeThatHasAllItsDevices(
+        bool keyboardMouseFirst, bool haveMouse, bool mouseIsTaken, string expectedControlScheme)
+    {
+        var keyboard = InputSystem.AddDevice<Keyboard>();
+        var mouse = haveMouse ? InputSystem.AddDevice<Mouse>() : null;
+        if (mouseIsTaken)
+            InputUser.PerformPairingWithDevice(mouse);
+
+        var manager = new GameObject().AddComponent<PlayerInputManager>();
+        manager.playerPrefab = CreatePlayerPrefabWithOverlappingKeyboardSchemes(keyboardMouseFirst);
+        manager.joinBehavior = PlayerJoinBehavior.JoinPlayersWhenButtonIsPressed;
+
+        Press(keyboard.spaceKey);
+
+        Assert.That(PlayerInput.all, Has.Count.EqualTo(1));
+        Assert.That(PlayerInput.all[0].currentControlScheme, Is.EqualTo(expectedControlScheme));
+        Assert.That(PlayerInput.all[0].hasMissingRequiredDevices, Is.False);
+        Assert.That(PlayerInput.all[0].devices, Is.EquivalentTo(expectedControlScheme == "KeyboardMouse"
+            ? new InputDevice[] { keyboard, mouse }
+            : new InputDevice[] { keyboard }));
+    }
+
+    [Test]
+    [Category("PlayerInput")]
+    public void PlayerInput_JoiningPlayer_DoesNotFallBackToOtherControlScheme_IfSpecificOneIsRequested()
+    {
+        var keyboard = InputSystem.AddDevice<Keyboard>();
+
+        var manager = new GameObject().AddComponent<PlayerInputManager>();
+        manager.joinBehavior = PlayerJoinBehavior.JoinPlayersManually;
+        manager.playerPrefab = CreatePlayerPrefabWithOverlappingKeyboardSchemes(keyboardMouseFirst: true);
+
+        Assert.That(manager.JoinPlayer(controlScheme: "KeyboardMouse", pairWithDevice: keyboard), Is.Null);
+        Assert.That(PlayerInput.all, Is.Empty);
+    }
+
     [Test]
     [Category("PlayerInput")]
     public void PlayerInput_JoiningPlayerThroughButtonPress_WillFailIfDeviceIsNotUsableWithPlayerActions()

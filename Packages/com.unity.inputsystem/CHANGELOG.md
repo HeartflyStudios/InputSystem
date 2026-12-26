@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 - Fixed `PlayerInput` responding to other players' devices when the same actions asset was assigned to more than one enabled `PlayerInput` through the `actions` property.
 - Fixed `PlayerInputManager.JoinPlayer` leaving behind a player without devices instead of destroying it and returning `null` when no suitable devices could be found.
+- Fixed joining with a device failing when the best matching control scheme needs another device that is not available, even though a different control scheme would have worked.
 
 ## [1.20.2] - 2026-12-03
 

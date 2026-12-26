@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Unity.Collections;
 using UnityEngine.Events;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.InputSystem.Users;
@@ -1657,6 +1658,27 @@ namespace UnityEngine.InputSystem
                         allowUnsuccesfulMatch: true);
                     if (controlScheme != null)
                         TryToActivateControlScheme(controlScheme.Value);
+
+                    // The best match may need additional devices that aren't available. Rather than giving up, look for a scheme
+                    // that is satisfied by the given devices plus whatever is still unpaired. Don't do so if we've been asked for
+                    // one specific control scheme.
+                    if ((!m_InputUser.valid || m_InputUser.controlScheme == null) && string.IsNullOrEmpty(s_GlobalState.initControlScheme))
+                    {
+                        using (var unpairedDevices = InputUser.GetUnpairedInputDevices())
+                        using (var availableDevices = new InputControlList<InputDevice>(Allocator.Temp))
+                        {
+                            for (var i = 0; i < s_GlobalState.initPairWithDevicesCount; ++i)
+                                availableDevices.Add(s_GlobalState.initPairWithDevices[i]);
+                            foreach (var device in unpairedDevices)
+                                if (!availableDevices.Contains(device))
+                                    availableDevices.Add(device);
+
+                            controlScheme = InputControlScheme.FindControlSchemeForDevices(availableDevices, m_Actions.controlSchemes,
+                                mustIncludeDevice: s_GlobalState.initPairWithDevices[0]);
+                            if (controlScheme != null)
+                                TryToActivateControlScheme(controlScheme.Value);
+                        }
+                    }
                 }
                 // If we don't have a working control scheme by now and we haven't been instructed to use
                 // one specific control scheme, try each one in the asset one after the other until we
