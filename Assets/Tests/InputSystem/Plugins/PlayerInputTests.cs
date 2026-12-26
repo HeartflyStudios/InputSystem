@@ -437,6 +437,43 @@ internal class PlayerInputTests : CoreTestsFixture
 
     [Test]
     [Category("PlayerInput")]
+    public void PlayerInput_AssigningSameActionsToDifferentPlayers_KeepsDevicesSeparate()
+    {
+        var gamepad1 = InputSystem.AddDevice<Gamepad>();
+        var gamepad2 = InputSystem.AddDevice<Gamepad>();
+
+        // Players are already enabled when the actions are assigned.
+        var playerInput1 = new GameObject().AddComponent<PlayerInput>();
+        var playerInput2 = new GameObject().AddComponent<PlayerInput>();
+        playerInput1.defaultActionMap = "gameplay";
+        playerInput2.defaultActionMap = "gameplay";
+
+        var actions = InputActionAsset.FromJson(kActions);
+        playerInput1.actions = actions;
+        playerInput2.actions = actions;
+
+        Assert.That(playerInput1.devices, Is.EquivalentTo(new[] { gamepad1 }));
+        Assert.That(playerInput2.devices, Is.EquivalentTo(new[] { gamepad2 }));
+        Assert.That(playerInput1.user.actions, Is.SameAs(playerInput1.actions));
+        Assert.That(playerInput2.user.actions, Is.SameAs(playerInput2.actions));
+
+        var fire1 = playerInput1.actions["gameplay/fire"];
+        var fire2 = playerInput2.actions["gameplay/fire"];
+
+        Press(gamepad1.buttonSouth);
+
+        Assert.That(fire1.IsPressed(), Is.True);
+        Assert.That(fire2.IsPressed(), Is.False);
+
+        Release(gamepad1.buttonSouth);
+        Press(gamepad2.buttonSouth);
+
+        Assert.That(fire1.IsPressed(), Is.False);
+        Assert.That(fire2.IsPressed(), Is.True);
+    }
+
+    [Test]
+    [Category("PlayerInput")]
     public void PlayerInput_AssigningSameActionsToDifferentPlayers_DuplicatesOverrides()
     {
         var go1 = new GameObject();

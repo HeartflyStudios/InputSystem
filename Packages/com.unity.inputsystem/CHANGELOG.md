@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased] - yyyy-mm-dd
 
+### Fixed
 
+- Fixed `PlayerInput` responding to other players' devices when the same actions asset was assigned to more than one enabled `PlayerInput` through the `actions` property.
 
 ## [1.20.2] - 2026-12-03
 

@@ -339,8 +339,8 @@ namespace UnityEngine.InputSystem
                 if (m_Enabled)
                 {
                     ClearCaches();
-                    AssignUserAndDevices();
                     InitializeActions();
+                    AssignUserAndDevices();
                     if (m_InputActive)
                         ActivateInput();
                 }
