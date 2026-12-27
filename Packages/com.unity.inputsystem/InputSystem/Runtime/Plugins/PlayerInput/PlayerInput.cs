@@ -1887,27 +1887,42 @@ namespace UnityEngine.InputSystem
                 InputUser.onChange += s_GlobalState.userChangeDelegate;
             }
 
-            // In single player, set up for automatic device switching.
-            if (isSinglePlayer)
-            {
-                if (m_Actions != null && m_Actions.controlSchemes.Count == 0)
-                {
-                    // No control schemes. We pick up whatever is compatible with the bindings
-                    // we have.
-                    StartListeningForDeviceChanges();
-                }
-                else if (!neverAutoSwitchControlSchemes)
-                {
-                    // We have control schemes so we only listen for unpaired device *input*, i.e.
-                    // actual use of an unpaired device (as opposed to it merely getting plugged in).
-                    StartListeningForUnpairedDeviceActivity();
-                }
-            }
+            StartAutomaticDeviceSwitchingIfSinglePlayer();
 
             HandleControlsChanged();
 
             // Trigger join event.
             PlayerInputManager.instance?.NotifyPlayerJoined(this);
+        }
+
+        private void StartAutomaticDeviceSwitchingIfSinglePlayer()
+        {
+            if (!isSinglePlayer)
+                return;
+
+            if (m_Actions != null && m_Actions.controlSchemes.Count == 0)
+            {
+                // No control schemes. We pick up whatever is compatible with the bindings
+                // we have.
+                StartListeningForDeviceChanges();
+            }
+            else if (!neverAutoSwitchControlSchemes)
+            {
+                // We have control schemes so we only listen for unpaired device *input*, i.e.
+                // actual use of an unpaired device (as opposed to it merely getting plugged in).
+                StartListeningForUnpairedDeviceActivity();
+            }
+        }
+
+        /// <summary>
+        /// Called by <see cref="PlayerInputManager"/> when joining is turned off, as this can put us in single-player mode.
+        /// </summary>
+        internal static void OnJoiningDisabled()
+        {
+            // Only do this for the first player. If it's another one that is left, the first player may just be
+            // temporarily disabled and must not have their device taken over in the meantime.
+            if (s_GlobalState.allActivePlayersCount == 1 && s_GlobalState.allActivePlayers[0].playerIndex == 0)
+                s_GlobalState.allActivePlayers[0].StartAutomaticDeviceSwitchingIfSinglePlayer();
         }
 
         private void StartListeningForUnpairedDeviceActivity()

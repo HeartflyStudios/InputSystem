@@ -890,6 +890,92 @@ internal class PlayerInputTests : CoreTestsFixture
         Assert.That(playerInput.devices, Is.EquivalentTo(new InputDevice[] { keyboard, mouse }));
     }
 
+    [Test]
+    [Category("PlayerInput")]
+    [TestCase(false, "Keyboard&Mouse")]
+    [TestCase(true, "Gamepad")]
+    public void PlayerInput_CanAutoSwitchControlSchemesInSinglePlayer_AfterJoiningIsDisabled(bool neverAutoSwitch, string expectedControlScheme)
+    {
+        var gamepad = InputSystem.AddDevice<Gamepad>();
+        var keyboard = InputSystem.AddDevice<Keyboard>();
+        InputSystem.AddDevice<Mouse>();
+
+        var manager = CreateManagerForJoiningManually(kActions);
+        var player = manager.JoinPlayer(pairWithDevice: gamepad);
+        player.neverAutoSwitchControlSchemes = neverAutoSwitch;
+
+        PressAndRelease(keyboard.aKey);
+        Assert.That(player.currentControlScheme, Is.EqualTo("Gamepad"));
+
+        manager.DisableJoining();
+
+        PressAndRelease(keyboard.aKey);
+        Assert.That(player.currentControlScheme, Is.EqualTo(expectedControlScheme));
+
+        // Joining must still work normally when it is enabled again.
+        manager.EnableJoining();
+        player.SwitchCurrentControlScheme("Gamepad", gamepad);
+
+        PressAndRelease(keyboard.aKey);
+        Assert.That(player.currentControlScheme, Is.EqualTo("Gamepad"));
+        Assert.That(manager.JoinPlayer(pairWithDevice: keyboard).currentControlScheme, Is.EqualTo("Keyboard&Mouse"));
+    }
+
+    [Test]
+    [Category("PlayerInput")]
+    public void PlayerInput_WithoutControlSchemes_PairsNewDevicesInSinglePlayer_AfterJoiningIsDisabled()
+    {
+        var actions = InputActionAsset.FromJson(kActions);
+        while (actions.controlSchemes.Count > 0)
+            actions.RemoveControlScheme(actions.controlSchemes[0].name);
+
+        var gamepad = InputSystem.AddDevice<Gamepad>();
+
+        var manager = CreateManagerForJoiningManually(actions.ToJson());
+        var player = manager.JoinPlayer(pairWithDevice: gamepad);
+        manager.DisableJoining();
+
+        var keyboard = InputSystem.AddDevice<Keyboard>();
+
+        Assert.That(player.devices, Is.EquivalentTo(new InputDevice[] { gamepad, keyboard }));
+    }
+
+    // The first player usually owns the session. If they are out for a while, no one should take over their device.
+    [Test]
+    [Category("PlayerInput")]
+    public void PlayerInput_DisablingJoining_DoesNotLetOtherPlayerTakeDeviceOfFirstPlayer()
+    {
+        var gamepad1 = InputSystem.AddDevice<Gamepad>();
+        var gamepad2 = InputSystem.AddDevice<Gamepad>();
+
+        var manager = CreateManagerForJoiningManually(kActions);
+        var player1 = manager.JoinPlayer(pairWithDevice: gamepad1);
+        var player2 = manager.JoinPlayer(pairWithDevice: gamepad2);
+
+        player1.enabled = false;
+        manager.DisableJoining();
+        PressAndRelease(gamepad1.buttonSouth);
+
+        Assert.That(player2.devices, Is.EquivalentTo(new[] { gamepad2 }));
+
+        player1.enabled = true;
+
+        Assert.That(player1.devices, Is.EquivalentTo(new[] { gamepad1 }));
+        Assert.That(player2.devices, Is.EquivalentTo(new[] { gamepad2 }));
+    }
+
+    private static PlayerInputManager CreateManagerForJoiningManually(string actions)
+    {
+        var playerPrefab = new GameObject();
+        playerPrefab.SetActive(false);
+        playerPrefab.AddComponent<PlayerInput>().actions = InputActionAsset.FromJson(actions);
+
+        var manager = new GameObject().AddComponent<PlayerInputManager>();
+        manager.joinBehavior = PlayerJoinBehavior.JoinPlayersManually;
+        manager.playerPrefab = playerPrefab;
+        return manager;
+    }
+
     // https://fogbugz.unity3d.com/f/cases/1232039/
     [Test]
     [Category("PlayerInput")]

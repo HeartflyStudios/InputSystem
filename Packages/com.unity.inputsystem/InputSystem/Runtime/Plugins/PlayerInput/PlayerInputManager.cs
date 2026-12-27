@@ -371,6 +371,8 @@ namespace UnityEngine.InputSystem
             }
 
             m_AllowJoining = false;
+
+            PlayerInput.OnJoiningDisabled();
         }
 
         ////TODO
