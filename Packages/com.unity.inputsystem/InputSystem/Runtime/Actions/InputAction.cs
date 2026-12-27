@@ -2146,6 +2146,9 @@ namespace UnityEngine.InputSystem
             private unsafe int controlIndex => m_State.actionStates[actionIndex].controlIndex;
             private unsafe int interactionIndex => m_State.actionStates[actionIndex].interactionIndex;
 
+            // There is no control anymore if the action got reset after the callback was triggered, e.g. by disabling it.
+            private bool haveControl => m_State != null && controlIndex != InputActionState.kInvalidIndex;
+
             /// <summary>
             /// Current phase of the action. Equivalent to accessing <see cref="InputAction.phase"/>
             /// on <see cref="action"/>.
@@ -2202,10 +2205,13 @@ namespace UnityEngine.InputSystem
             /// For example, a <see cref="Interactions.TapInteraction"/> will cancel itself if the
             /// button control is not released within a certain time. When this happens, the <c>control</c>
             /// property will be the control that last fed input into the action.
+            ///
+            /// This is <c>null</c> if the action has been disabled since the callback was triggered, for example, by
+            /// the callback itself. Read the property before disabling the action if you need the control.
             /// </remarks>
             /// <seealso cref="InputAction.controls"/>
             /// <seealso cref="InputBinding.path"/>
-            public InputControl control => m_State?.controls[controlIndex];
+            public InputControl control => haveControl ? m_State.controls[controlIndex] : null;
 
             /// <summary>
             /// The interaction that triggered the action or <c>null</c> if the binding that triggered does not
@@ -2350,7 +2356,7 @@ namespace UnityEngine.InputSystem
             /// <seealso cref="InputControl.valueType"/>
             /// <seealso cref="InputBindingComposite.valueType"/>
             /// <seealso cref="activeValueType"/>
-            public Type valueType => m_State?.GetValueType(bindingIndex, controlIndex);
+            public Type valueType => haveControl ? m_State.GetValueType(bindingIndex, controlIndex) : null;
 
             /// <summary>
             /// Size of values returned by <see cref="ReadValue(void*,int)"/> in bytes.
@@ -2375,7 +2381,7 @@ namespace UnityEngine.InputSystem
             {
                 get
                 {
-                    if (m_State == null)
+                    if (!haveControl)
                         return 0;
 
                     return m_State.GetValueSizeInBytes(bindingIndex, controlIndex);

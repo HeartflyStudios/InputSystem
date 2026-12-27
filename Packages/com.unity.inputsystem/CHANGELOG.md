@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Fixed devices ending up with the wrong `InputUser` or `PlayerInput` when a user with several devices was paired with another one, or lost one, while certain numbers of devices belonged to other users.
 - Fixed `PlayerInputManager` joining players with the wrong action when the join action is a reference and an earlier action map in the same asset has an action with the same name.
 - Fixed `PlayerInput` not switching devices and control schemes automatically in single player if joining was still enabled in `PlayerInputManager` when the player joined and got disabled afterwards.
+- Fixed `InputAction.CallbackContext` throwing exceptions from `control` and `valueType`, and returning the wrong `action`, after the action was disabled from within the callback.
+- Fixed `InputAction.ReadValue` applying the processors of a different action after the action was disabled or reset.
 
 ## [1.20.2] - 2026-12-03
 

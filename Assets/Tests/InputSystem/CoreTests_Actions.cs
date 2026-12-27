@@ -1540,6 +1540,73 @@ partial class CoreTests
         }
     }
 
+    [Test]
+    [Category("Actions")]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Actions_CanAccessCallbackContext_AfterDisablingActionInCallback(bool disableEntireMap)
+    {
+        var gamepad = InputSystem.AddDevice<Gamepad>();
+
+        var map = new InputActionMap("map");
+        map.AddAction("action1", binding: "<Gamepad>/leftTrigger");
+        map.AddAction("action2", binding: "<Gamepad>/rightTrigger");
+        var action = map.AddAction("action3", binding: "<Gamepad>/buttonSouth");
+
+        var wasCalled = false;
+        action.performed += context =>
+        {
+            Assert.That(context.control, Is.SameAs(gamepad.buttonSouth));
+            Assert.That(context.valueType, Is.EqualTo(typeof(float)));
+
+            if (disableEntireMap)
+                map.Disable();
+            else
+                action.Disable();
+
+            Assert.That(context.action, Is.SameAs(action));
+            Assert.That(context.phase, Is.EqualTo(InputActionPhase.Disabled));
+            Assert.That(context.control, Is.Null);
+            Assert.That(context.interaction, Is.Null);
+            Assert.That(context.valueType, Is.Null);
+            Assert.That(context.valueSizeInBytes, Is.Zero);
+            Assert.That(context.ReadValue<float>(), Is.Zero);
+            Assert.That(context.ReadValueAsObject(), Is.Null);
+            Assert.That(context.ToString(), Does.Contain("action3"));
+
+            wasCalled = true;
+        };
+
+        map.Enable();
+        Press(gamepad.buttonSouth);
+
+        // Exceptions in callbacks are caught and logged, which fails the test, but make sure we got to the end.
+        Assert.That(wasCalled, Is.True);
+    }
+
+    [Test]
+    [Category("Actions")]
+    public void Actions_ReadingValueOfDisabledAction_DoesNotUseProcessorsOfOtherAction()
+    {
+        var gamepad = InputSystem.AddDevice<Gamepad>();
+
+        var map = new InputActionMap("map");
+        map.AddAction("action1", binding: "<Gamepad>/leftTrigger");
+        map.AddAction("action2", binding: "<Gamepad>/rightTrigger", processors: "clamp(min=0.5,max=1)");
+        var action3 = map.AddAction("action3", binding: "<Gamepad>/buttonSouth");
+        var action4 = map.AddAction("action4", binding: "<Gamepad>/buttonNorth", processors: "clamp(min=0.25,max=1)");
+        var actionWithoutBindings = map.AddAction("action5");
+
+        map.Enable();
+        PressAndRelease(gamepad.buttonSouth);
+        PressAndRelease(gamepad.buttonNorth);
+        map.Disable();
+
+        Assert.That(action3.ReadValue<float>(), Is.Zero);
+        Assert.That(action4.ReadValue<float>(), Is.EqualTo(0.25f));
+        Assert.That(() => actionWithoutBindings.ReadValue<float>(), Throws.Nothing);
+    }
+
     // https://fogbugz.unity3d.com/f/cases/1322530/
     [Test]
     [Category("Actions")]
