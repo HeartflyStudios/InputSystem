@@ -569,7 +569,7 @@ namespace UnityEngine.InputSystem
             if (joinAction.reference != null && joinAction.action?.actionMap?.asset != null)
             {
                 var inputActionAsset = Instantiate(joinAction.action.actionMap.asset);
-                var inputActionReference = InputActionReference.Create(inputActionAsset.FindAction(joinAction.action.name));
+                var inputActionReference = InputActionReference.Create(inputActionAsset.FindAction(joinAction.action.id));
                 joinAction = new InputActionProperty(inputActionReference);
             }
 

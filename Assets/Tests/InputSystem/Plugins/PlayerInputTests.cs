@@ -2572,6 +2572,39 @@ internal class PlayerInputTests : CoreTestsFixture
         Assert.That(PlayerInput.all[4].camera.rect.height, Is.EqualTo(0.5).Within(0.00001));
     }
 
+    // The manager makes a copy of the referenced action's asset and has to find the same action in there.
+    [Test]
+    [Category("PlayerInput")]
+    public void PlayerInput_WhenJoinActionIsAReference_JoinsWithThatAction_EvenIfAnotherMapHasActionWithSameName()
+    {
+        var actions = ScriptableObject.CreateInstance<InputActionAsset>();
+        actions.AddActionMap("Gameplay").AddAction("Fire", binding: "<Gamepad>/buttonSouth");
+        var joinAction = actions.AddActionMap("Menu").AddAction("Fire", binding: "<Gamepad>/start");
+
+        var playerPrefab = new GameObject();
+        playerPrefab.SetActive(false);
+        playerPrefab.AddComponent<PlayerInput>().actions = actions;
+
+        var manager = new GameObject();
+        manager.SetActive(false);
+
+        var playerInputManager = manager.AddComponent<PlayerInputManager>();
+        playerInputManager.joinAction = new InputActionProperty(InputActionReference.Create(joinAction));
+        playerInputManager.joinBehavior = PlayerJoinBehavior.JoinPlayersWhenJoinActionIsTriggered;
+        playerInputManager.playerPrefab = playerPrefab;
+
+        manager.SetActive(true);
+
+        var gamepad = InputSystem.AddDevice<Gamepad>();
+
+        PressAndRelease(gamepad.buttonSouth);
+        Assert.That(PlayerInput.all, Is.Empty);
+
+        PressAndRelease(gamepad.startButton);
+        Assert.That(PlayerInput.all, Has.Count.EqualTo(1));
+        Assert.That(PlayerInput.all[0].devices, Is.EquivalentTo(new[] { gamepad }));
+    }
+
     // https://fogbugz.unity3d.com/f/cases/1260625/
     [Test]
     [Category("PlayerInput")]
