@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using NUnit.Framework;
 using Unity.Collections;
 using UnityEngine.InputSystem.Utilities;
@@ -39,6 +40,28 @@ internal class ArrayHelperTests
         Assert.That(array7, Is.EqualTo(new[] {4, 1, 2, 3}));
         Assert.That(array8, Is.EqualTo(new[] {2, 3, 4, 1}));
         Assert.That(array9, Is.EqualTo(new[] {4, 1, 2, 3}));
+    }
+
+    [Test]
+    [Category("Utilities")]
+    public void Utilities_CanMoveArraySlice_ForAllSliceSizesAndPositions()
+    {
+        for (var length = 1; length <= 10; ++length)
+            for (var count = 0; count <= length; ++count)
+                for (var source = 0; source + count <= length; ++source)
+                    for (var destination = 0; destination + count <= length; ++destination)
+                    {
+                        var array = Enumerable.Range(0, length).ToArray();
+
+                        var expected = array.ToList();
+                        expected.RemoveRange(source, count);
+                        expected.InsertRange(destination, Enumerable.Range(source, count));
+
+                        ArrayHelpers.MoveSlice(array, source, destination, count);
+
+                        Assert.That(array, Is.EqualTo(expected),
+                            $"Moving {count} of {length} elements from {source} to {destination}");
+                    }
     }
 
     [Test]

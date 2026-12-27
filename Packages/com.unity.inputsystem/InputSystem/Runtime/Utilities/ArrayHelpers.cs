@@ -704,13 +704,6 @@ namespace UnityEngine.InputSystem.Utilities
             return result;
         }
 
-        private static void Swap<TValue>(ref TValue first, ref TValue second)
-        {
-            var temp = first;
-            first = second;
-            second = temp;
-        }
-
         /// <summary>
         /// Move a slice in the array to a different place without allocating a temporary array.
         /// </summary>
@@ -720,76 +713,25 @@ namespace UnityEngine.InputSystem.Utilities
         /// <param name="count"></param>
         /// <typeparam name="TValue"></typeparam>
         /// <remarks>
-        /// The slice is moved by repeatedly swapping slices until all the slices are where they
-        /// are supposed to go. This is not super efficient but avoids having to allocate a temporary
-        /// array on the heap.
+        /// The slice is moved by reversing parts of the array in place. This is not super efficient but
+        /// avoids having to allocate a temporary array on the heap.
         /// </remarks>
         public static void MoveSlice<TValue>(TValue[] array, int sourceIndex, int destinationIndex, int count)
         {
             if (count <= 0 || sourceIndex == destinationIndex)
                 return;
 
-            // Determine the number of elements in the window.
-            int elementCount;
-            if (destinationIndex > sourceIndex)
-                elementCount = destinationIndex + count - sourceIndex;
-            else
-                elementCount = sourceIndex + count - destinationIndex;
+            // Moving the slice means swapping it with the elements between its old and its new position. These
+            // are two neighboring blocks, and reversing each block and then both together swaps them while
+            // keeping the order within each block.
+            var startIndex = Math.Min(sourceIndex, destinationIndex);
+            var distance = Math.Abs(destinationIndex - sourceIndex);
+            var firstBlockLength = destinationIndex > sourceIndex ? count : distance;
+            var secondBlockLength = destinationIndex > sourceIndex ? distance : count;
 
-            // If the source and target slice are right next to each other, just go
-            // and swap out the elements in both slices.
-            if (elementCount == count * 2)
-            {
-                for (var i = 0; i < count; ++i)
-                    Swap(ref array[sourceIndex + i], ref array[destinationIndex + i]);
-            }
-            else
-            {
-                // There's elements in-between the two slices.
-                //
-                // The easiest way to picture this operation is as a rotation of the elements within
-                // the window given by sourceIndex, destination, and count. Within that window, we are
-                // simply treating it as a wrap-around buffer and then sliding the elements clockwise
-                // or counter-clockwise (depending on whether we move up or down, respectively) through
-                // the window.
-                //
-                // Unfortunately, we can't just memcopy the slices within that window as we have to
-                // have a temporary copy in place in order to preserve element values. So instead, we
-                // go and swap elements one by one, something that doesn't require anything other than
-                // a single value temporary copy.
-
-                // Determine the number of swaps we need to achieve the desired order. Swaps
-                // operate in pairs so it's one less than the number of elements in the range.
-                var swapCount = elementCount - 1;
-
-                // We simply take sourceIndex as fixed and do all swaps from there until all
-                // the elements in the window are in the right order. Each swap will put one
-                // element in its final place.
-                var dst = destinationIndex;
-                for (var i = 0; i < swapCount; ++i)
-                {
-                    // Swap source into its destination place. This puts the current sourceIndex
-                    // element in its final place.
-                    Swap(ref array[dst], ref array[sourceIndex]);
-
-                    // Find out where the element that we now swapped into sourceIndex should
-                    // actually go.
-                    if (destinationIndex > sourceIndex)
-                    {
-                        // Rotating clockwise.
-                        dst -= count;
-                        if (dst < sourceIndex)
-                            dst = destinationIndex + count - Math.Abs(sourceIndex - dst); // Wrap around.
-                    }
-                    else
-                    {
-                        // Rotating counter-clockwise.
-                        dst += count;
-                        if (dst >= sourceIndex + count)
-                            dst = destinationIndex + (dst - (sourceIndex + count)); // Wrap around.
-                    }
-                }
-            }
+            Array.Reverse(array, startIndex, firstBlockLength);
+            Array.Reverse(array, startIndex + firstBlockLength, secondBlockLength);
+            Array.Reverse(array, startIndex, firstBlockLength + secondBlockLength);
         }
 
         public static void EraseSliceWithCapacity<TValue>(ref TValue[] array, ref int length, int index, int count)

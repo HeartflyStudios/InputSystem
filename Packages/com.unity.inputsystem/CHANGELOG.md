@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Fixed `PlayerInputManager.JoinPlayer` leaving behind a player without devices instead of destroying it and returning `null` when no suitable devices could be found.
 - Fixed joining with a device failing when the best matching control scheme needs another device that is not available, even though a different control scheme would have worked.
 - Fixed a reconnected device being paired to an `InputUser` twice when a script had already paired it again from `InputSystem.onDeviceChange`, which could make actions trigger several times per press.
+- Fixed devices ending up with the wrong `InputUser` or `PlayerInput` when a user with several devices was paired with another one, or lost one, while certain numbers of devices belonged to other users.
 
 ## [1.20.2] - 2026-12-03
 

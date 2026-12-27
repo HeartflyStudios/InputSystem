@@ -579,6 +579,33 @@ internal class UserTests : CoreTestsFixture
         Assert.That(regained, Is.EqualTo(1));
     }
 
+    // All pairings are in one array, so growing the devices of one user moves those of the others.
+    [Test]
+    [Category("Users")]
+    public void Users_PairingAdditionalDevice_DoesNotAffectDevicesOfOtherUsers()
+    {
+        var keyboard = InputSystem.AddDevice<Keyboard>();
+        var mouse = InputSystem.AddDevice<Mouse>();
+        var joystick = InputSystem.AddDevice<Joystick>();
+
+        var user1 = InputUser.PerformPairingWithDevice(keyboard);
+        InputUser.PerformPairingWithDevice(mouse, user1);
+
+        var gamepads = new Gamepad[4];
+        var otherUsers = new InputUser[4];
+        for (var i = 0; i < 4; ++i)
+        {
+            gamepads[i] = InputSystem.AddDevice<Gamepad>();
+            otherUsers[i] = InputUser.PerformPairingWithDevice(gamepads[i]);
+        }
+
+        InputUser.PerformPairingWithDevice(joystick, user1);
+
+        Assert.That(user1.pairedDevices, Is.EqualTo(new InputDevice[] { keyboard, mouse, joystick }));
+        for (var i = 0; i < 4; ++i)
+            Assert.That(otherUsers[i].pairedDevices, Is.EqualTo(new[] { gamepads[i] }));
+    }
+
     [Test]
     [Category("Users")]
     public void Users_CanUnpairDevicesAndRemoveUser()
