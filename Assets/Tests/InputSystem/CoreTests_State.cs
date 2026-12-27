@@ -1071,6 +1071,52 @@ partial class CoreTests
 
     [Test]
     [Category("State")]
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public void State_RemovingStateChangeMonitorFromMonitorCallback_DoesNotAffectOtherMonitors(bool useEvent, bool changeStateInCallback)
+    {
+        var gamepad = InputSystem.AddDevice<Gamepad>();
+
+        var firstMonitorCallCount = 0;
+        var secondMonitorCallCount = 0;
+        var thirdMonitorCallCount = 0;
+
+        IInputStateChangeMonitor firstMonitor = null;
+        firstMonitor = InputState.AddChangeMonitor(gamepad.leftTrigger, (control, time, eventPtr, monitorIndex) =>
+        {
+            ++firstMonitorCallCount;
+            InputState.RemoveChangeMonitor(gamepad.leftTrigger, firstMonitor);
+            if (changeStateInCallback)
+                InputState.Change(gamepad.rightTrigger, 0.5f);
+        });
+        InputState.AddChangeMonitor(gamepad.leftTrigger, (control, time, eventPtr, monitorIndex) => ++secondMonitorCallCount);
+        InputState.AddChangeMonitor(gamepad.leftTrigger, (control, time, eventPtr, monitorIndex) => ++thirdMonitorCallCount);
+
+        void ChangeLeftTrigger(float value)
+        {
+            if (useEvent)
+                Set(gamepad.leftTrigger, value);
+            else
+                InputState.Change(gamepad.leftTrigger, value);
+        }
+
+        ChangeLeftTrigger(0.5f);
+
+        Assert.That(firstMonitorCallCount, Is.EqualTo(1));
+        Assert.That(secondMonitorCallCount, Is.EqualTo(1));
+        Assert.That(thirdMonitorCallCount, Is.EqualTo(1));
+
+        ChangeLeftTrigger(0.75f);
+
+        Assert.That(firstMonitorCallCount, Is.EqualTo(1));
+        Assert.That(secondMonitorCallCount, Is.EqualTo(2));
+        Assert.That(thirdMonitorCallCount, Is.EqualTo(2));
+    }
+
+    [Test]
+    [Category("State")]
     public void State_RemovingMonitorRemovesTimeouts()
     {
         ResetTime();

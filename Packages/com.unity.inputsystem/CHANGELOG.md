@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Fixed `PlayerInput` not switching devices and control schemes automatically in single player if joining was still enabled in `PlayerInputManager` when the player joined and got disabled afterwards.
 - Fixed `InputAction.CallbackContext` throwing exceptions from `control` and `valueType`, and returning the wrong `action`, after the action was disabled from within the callback.
 - Fixed `InputAction.ReadValue` applying the processors of a different action after the action was disabled or reset.
+- Fixed actions and state change monitors not being triggered when an action or monitor before them was disabled or removed from within its callback, for example, while enabling an action map with controls that are already held.
+- Fixed an action that disables itself in its callback not preventing shorter shortcuts from triggering when `InputSettings.shortcutKeysConsumeInput` is enabled.
 
 ## [1.20.2] - 2026-12-03
 

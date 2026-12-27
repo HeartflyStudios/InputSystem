@@ -18,6 +18,13 @@ namespace UnityEngine.InputSystem
         internal StateChangeMonitorsForDevice[] m_MonitorsPerDevice;
         private InlinedArray<StateChangeMonitorTimeout> m_Timeouts;
 
+        // Notifications can be nested, as a callback may change the state of a device.
+        private int m_NotificationDepth;
+
+        // Whether removed monitors must stay in the arrays for now, as removing them would move other monitors that
+        // are yet to be notified.
+        private bool mustKeepMonitorsInPlace => m_NotificationDepth > 0 || m_IsProcessingEvents();
+
         public InputManagerStateMonitors(Func<int> getDeviceCount, Func<bool> isProcessingEvents, IInputRuntime runtime)
         {
             m_GetDeviceCount = getDeviceCount ?? throw new ArgumentNullException(nameof(getDeviceCount));
@@ -47,7 +54,7 @@ namespace UnityEngine.InputSystem
             else if (m_MonitorsPerDevice.Length <= deviceIndex)
                 Array.Resize(ref m_MonitorsPerDevice, devicesCount);
 
-            if (!m_IsProcessingEvents() && m_MonitorsPerDevice[deviceIndex].needToCompactArrays)
+            if (!mustKeepMonitorsInPlace && m_MonitorsPerDevice[deviceIndex].needToCompactArrays)
                 m_MonitorsPerDevice[deviceIndex].CompactArrays();
 
             m_MonitorsPerDevice[deviceIndex].Add(control, monitor, monitorIndex, groupIndex);
@@ -67,7 +74,7 @@ namespace UnityEngine.InputSystem
             if (deviceIndex >= m_MonitorsPerDevice.Length)
                 return;
 
-            m_MonitorsPerDevice[deviceIndex].Remove(monitor, monitorIndex, m_IsProcessingEvents());
+            m_MonitorsPerDevice[deviceIndex].Remove(monitor, monitorIndex, mustKeepMonitorsInPlace);
 
             for (var i = 0; i < m_Timeouts.length; ++i)
                 if (m_Timeouts[i].monitor == monitor && m_Timeouts[i].monitorIndex == monitorIndex)
@@ -199,6 +206,9 @@ namespace UnityEngine.InputSystem
 
                 if (memoryRegion.sizeInBits == 0)
                 {
+                    if (m_NotificationDepth > 0)
+                        continue;
+
                     var listenerCount = numMonitors;
                     var memoryRegionCount = numMonitors;
                     m_MonitorsPerDevice[deviceIndex].listeners.EraseAtWithCapacity(ref listenerCount, i);
@@ -222,7 +232,8 @@ namespace UnityEngine.InputSystem
             if (haveChangedSignalsBitfield)
                 m_MonitorsPerDevice[deviceIndex].signalled = signals;
 
-            m_MonitorsPerDevice[deviceIndex].needToCompactArrays = false;
+            if (m_NotificationDepth == 0)
+                m_MonitorsPerDevice[deviceIndex].needToCompactArrays = false;
 
             return signalled;
         }
@@ -262,6 +273,7 @@ namespace UnityEngine.InputSystem
                     continue;
 
                 var listener = listeners[i];
+                ++m_NotificationDepth;
                 try
                 {
                     listener.monitor.NotifyControlStateChanged(listener.control, time, eventPtr, listener.monitorIndex);
@@ -272,10 +284,15 @@ namespace UnityEngine.InputSystem
                         $"Exception '{exception.GetType().Name}' thrown from state change monitor '{(listener.monitor?.GetType().Name ?? "null")}' on '{(listener.control?.ToString() ?? "null")}'");
                     Debug.LogException(exception);
                 }
+                finally
+                {
+                    --m_NotificationDepth;
+                }
 
                 if (!previouslyHandled && eventPtr->handled)
                 {
-                    var groupIndex = listeners[i].groupIndex;
+                    // Don't access listeners[i] here. The monitor may have been removed in the callback.
+                    var groupIndex = listener.groupIndex;
                     if (InputSystem.settings.IsShortcutResolutionUsingActionPriority)
                     {
                         var handlerPriority = InputActionStateMonitorIndex.FromPacked(listener.monitorIndex).Priority;

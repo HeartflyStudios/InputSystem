@@ -1542,6 +1542,66 @@ partial class CoreTests
 
     [Test]
     [Category("Actions")]
+    public void Actions_DisablingActionInCallback_DoesNotPreventOtherActionsFromTriggering_WhenControlsAreAlreadyActuated()
+    {
+        var gamepad = InputSystem.AddDevice<Gamepad>();
+        Set(gamepad.leftTrigger, 1f);
+        Set(gamepad.rightTrigger, 1f);
+        Set(gamepad.leftStick, Vector2.up);
+
+        var map = new InputActionMap("map");
+        var action1 = map.AddAction("action1", InputActionType.Value, "<Gamepad>/leftTrigger");
+        var action2 = map.AddAction("action2", InputActionType.Value, "<Gamepad>/rightTrigger");
+        var action3 = map.AddAction("action3", InputActionType.Value, "<Gamepad>/leftStick");
+
+        var performed = new List<InputAction>();
+        foreach (var action in map)
+            action.performed += context => performed.Add(context.action);
+        action1.performed += _ => action1.Disable();
+
+        map.Enable();
+        InputSystem.Update();
+
+        Assert.That(performed, Is.EquivalentTo(new[] { action1, action2, action3 }));
+        Assert.That(action1.enabled, Is.False);
+        Assert.That(action2.ReadValue<float>(), Is.EqualTo(1).Within(0.0001));
+    }
+
+    [Test]
+    [Category("Actions")]
+    public void Actions_WhenShortcutsAreEnabled_DisablingShortcutActionInCallback_StillConsumesInput()
+    {
+        InputSystem.settings.shortcutKeysConsumeInput = true;
+
+        var keyboard = InputSystem.AddDevice<Keyboard>();
+
+        var map = new InputActionMap("map");
+        var shortcut = map.AddAction("shortcut", InputActionType.Button);
+        shortcut.AddCompositeBinding("OneModifier")
+            .With("Modifier", "<Keyboard>/leftCtrl")
+            .With("Binding", "<Keyboard>/b");
+        var other = map.AddAction("other", InputActionType.Button, "<Keyboard>/b");
+
+        var shortcutCount = 0;
+        var otherCount = 0;
+        shortcut.performed += _ =>
+        {
+            ++shortcutCount;
+            shortcut.Disable();
+        };
+        other.performed += _ => ++otherCount;
+
+        map.Enable();
+
+        Press(keyboard.leftCtrlKey);
+        Press(keyboard.bKey);
+
+        Assert.That(shortcutCount, Is.EqualTo(1));
+        Assert.That(otherCount, Is.Zero);
+    }
+
+    [Test]
+    [Category("Actions")]
     [TestCase(false)]
     [TestCase(true)]
     public void Actions_CanAccessCallbackContext_AfterDisablingActionInCallback(bool disableEntireMap)
